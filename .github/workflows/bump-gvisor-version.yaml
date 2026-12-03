@@ -21,7 +21,7 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
-      - uses: gardener/cc-utils/.github/actions/github-auth@e43f901f1f54dfb30f834d05a443b38092d9d8c6 # 1.2885.0
+      - uses: gardener/cc-utils/.github/actions/github-auth@0a7191e4f312b52d67d998ef94a445887aeac0da # 1.2886.0
         id: app-token
         with:
           token-server: ${{ vars.FEDERATED_GITHUB_ACCESS_TOKEN_SERVER }}
@@ -124,7 +124,7 @@ jobs:
           echo "Created branch: $branch_name"
           echo "needs-update=true" >> "${GITHUB_OUTPUT}"
 
-      - uses: gardener/cc-utils/.github/actions/version@e43f901f1f54dfb30f834d05a443b38092d9d8c6 # 1.2885.0
+      - uses: gardener/cc-utils/.github/actions/version@0a7191e4f312b52d67d998ef94a445887aeac0da # 1.2886.0
         id: version
         if: steps.fetch_version.outputs.needs-update == 'true'
         name: create-release-commit
