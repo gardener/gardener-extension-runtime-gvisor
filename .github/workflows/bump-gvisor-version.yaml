@@ -120,25 +120,9 @@ jobs:
             exit 1
           fi
 
-          git checkout -b "$branch_name"
-          echo "Created branch: $branch_name"
           echo "needs-update=true" >> "${GITHUB_OUTPUT}"
 
-      - uses: gardener/cc-utils/.github/actions/version@0a7191e4f312b52d67d998ef94a445887aeac0da # 1.2886.0
-        id: version
-        if: steps.fetch_version.outputs.needs-update == 'true'
-        name: create-release-commit
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-        with:
-          commit-message: ${{ steps.fetch_version.outputs.commit-message }}
-          versionfile: "GVISOR_VERSION"
-          version-operation: "noop"
-          commit-kind: "bump"
-          repository-operation: commit-to-head
-          version: ${{ steps.fetch_version.outputs.gvisor-version }}
-
-      - name: Push prepare branch and create Pull Request
+      - name: Create signed commit and Pull Request
         shell: bash
         if: steps.fetch_version.outputs.needs-update == 'true'
         env:
@@ -146,12 +130,34 @@ jobs:
           GVISOR_VERSION: ${{ steps.fetch_version.outputs.gvisor-version }}
           PR_BODY: ${{ steps.fetch_version.outputs.pr-body }}
           BRANCH_NAME: ${{ steps.fetch_version.outputs.branch-name }}
+          COMMIT_MESSAGE: ${{ steps.fetch_version.outputs.commit-message }}
         run: |
           set -euo pipefail
+          repo="${{ github.repository }}"
           base_branch="$(gh repo view --json defaultBranchRef --jq .defaultBranchRef.name)"
-          title="chore: bump gVisor to ${GVISOR_VERSION}"
 
-          git push origin "$BRANCH_NAME"
+          # Get current HEAD SHA for the new branch base
+          base_sha="$(git rev-parse HEAD)"
+
+          # Create branch ref on remote
+          gh api "repos/${repo}/git/refs" \
+            --method POST \
+            --field "ref=refs/heads/${BRANCH_NAME}" \
+            --field "sha=${base_sha}"
+
+          # Get current blob SHA of GVISOR_VERSION on that branch
+          file_sha="$(gh api "repos/${repo}/contents/GVISOR_VERSION?ref=${BRANCH_NAME}" --jq '.sha')"
+
+          # Commit via GitHub API — these commits are signed by the GitHub App
+          new_content="$(printf '%s\n' "${GVISOR_VERSION}" | base64 -w 0)"
+          gh api "repos/${repo}/contents/GVISOR_VERSION" \
+            --method PUT \
+            --field "message=${COMMIT_MESSAGE}" \
+            --field "content=${new_content}" \
+            --field "sha=${file_sha}" \
+            --field "branch=${BRANCH_NAME}"
+
+          title="chore: bump gVisor to ${GVISOR_VERSION}"
           gh pr create \
             --base "$base_branch" \
             --head "$BRANCH_NAME" \
