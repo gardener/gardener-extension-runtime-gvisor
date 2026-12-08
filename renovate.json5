@@ -22,6 +22,17 @@
     '41898282+github-actions[bot]@users.noreply.github.com',
   ],
   separateMinorPatch: true,
+  // Default from `:ignoreModulesAndTests` minus `**/test/**`, so the custom manager
+  // can update test/integration/gpu-qualification/gpu_qualification.go.
+  ignorePaths: [
+    '**/node_modules/**',
+    '**/bower_components/**',
+    '**/vendor/**',
+    '**/examples/**',
+    '**/__tests__/**',
+    '**/tests/**',
+    '**/__fixtures__/**',
+  ],
   customManagers: [
     {
       customType: 'regex',
