@@ -145,6 +145,13 @@ jobs:
             --field "ref=refs/heads/${BRANCH_NAME}" \
             --field "sha=${base_sha}"
 
+          # Delete the newly created branch if a later step fails.
+          # On interrupt or termination, exit to trigger the EXIT cleanup.
+          trap 'gh api "repos/${repo}/git/refs/heads/${BRANCH_NAME}" \
+            --method DELETE >/dev/null || true' EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+
           # Get current blob SHA of GVISOR_VERSION on that branch
           file_sha="$(gh api "repos/${repo}/contents/GVISOR_VERSION?ref=${BRANCH_NAME}" --jq '.sha')"
 
@@ -163,3 +170,5 @@ jobs:
             --head "$BRANCH_NAME" \
             --title "$title" \
             --body "$(printf '%b' "$PR_BODY")"
+
+          trap - EXIT INT TERM
