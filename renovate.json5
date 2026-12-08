@@ -45,12 +45,6 @@
   ],
   packageRules: [
     {
-      groupName: 'gardenlinux-nvidia-installer',
-      matchPackageNames: [
-        'gardenlinux/gardenlinux-nvidia-installer',
-      ],
-    },
-    {
       groupName: 'golang',
       matchDatasources: [
         'docker',
@@ -90,6 +84,14 @@
         'test/**',
       ],
       enabled: false,
+    },
+    {
+      groupName: 'gardenlinux-nvidia-installer',
+      matchPackageNames: [
+        'gardenlinux/gardenlinux-nvidia-installer',
+      ],
+      // must come after the rule disabling test/** so the Go fallback in gpu_qualification.go is updated too
+      enabled: true,
     },
   ],
   // The following list of dependencies to ignore is updated by `make generate`.
