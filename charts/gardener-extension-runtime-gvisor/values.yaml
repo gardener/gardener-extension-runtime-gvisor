@@ -25,7 +25,9 @@ vpa:
 metrics:
   enableScraping: true
   # default metrics endpoint in controller-runtime
-  port: 8080
+  port: "{{ index .Values.usablePorts 0 }}"
+
+healthPort: "{{ index .Values.usablePorts 2 }}"
 
 controllers:
   concurrentSyncs: 5
@@ -40,3 +42,8 @@ gardener:
 
 gvisorInstallation:
   testRepository: ""
+
+usablePorts:
+- 8080  # metrics
+- 10250 # webhook server
+- 8081  # healthcheck
