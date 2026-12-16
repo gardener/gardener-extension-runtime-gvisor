@@ -21,7 +21,7 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
-      - uses: gardener/cc-utils/.github/actions/github-auth@e4c03adb1925814693db7e16a439c3f297ac7f6c # 1.2892.0
+      - uses: gardener/cc-utils/.github/actions/github-auth@e01baed8d4b7da23d1bdbfeaf8c42dae4e421ea6 # 1.2893.0
         id: app-token
         with:
           token-server: ${{ vars.FEDERATED_GITHUB_ACCESS_TOKEN_SERVER }}
