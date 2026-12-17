@@ -84,9 +84,9 @@ data:
     #    containerd1.7 uses version=2 by default
     #
     # If no version is specified, assume version=1 is used (see https://containerd.io/releases/#daemon-configuration)
-    CONFIG_VERSION=$(grep -m1 -E '^version *= *[0-9]+' "$FILENAME" | awk -F '=' '{ gsub(/ /, "", $2); print $2 }')
+    add_runsc_to_containerd_config() {
+      CONFIG_VERSION=$(grep -m1 -E '^version *= *[0-9]+' "$FILENAME" | awk -F '=' '{ gsub(/ /, "", $2); print $2 }')
 
-    if ! grep -q containerd.runtimes.runsc "$FILENAME"; then
       case "$CONFIG_VERSION" in
         2)
           echo "Containerd config version 2 detected."
@@ -120,9 +120,11 @@ data:
     TypeUrl = "io.containerd.runsc.v1.options"
     ConfigPath = "/etc/containerd/runsc.toml"
     EOF
+    }
 
+    if ! grep -q containerd.runtimes.runsc "$FILENAME"; then
+      add_runsc_to_containerd_config
       RESTART_CONTAINERD=true
-
     else
       echo "Containerd already configured for gvisor."
     fi
@@ -152,7 +154,21 @@ data:
       chroot /var/host bash -c "systemctl restart containerd"
     fi
 
-    echo "Task completed, sleeping ..."
+    echo "Task completed, watching containerd config ..."
+
+    # gardener-node-agent rewrites config.toml (read, patch, write) on every OSC reconcile, e.g. when it
+    # restarts itself during node bootstrap. If that happens while the runsc section is being appended,
+    # the section is lost and containerd runs without the runsc runtime. Re-add it if it disappears.
     while true; do
-      sleep 3600;
+      sleep 60
+      if ! grep -q containerd.runtimes.runsc "$FILENAME"; then
+        # Check again after a short delay to not append while gardener-node-agent is still writing the file.
+        sleep 5
+        if ! grep -q containerd.runtimes.runsc "$FILENAME"; then
+          echo "runsc runtime missing in containerd config, re-adding it."
+          add_runsc_to_containerd_config
+          echo "Restarting containerd."
+          chroot /var/host bash -c "systemctl restart containerd"
+        fi
+      fi
     done
