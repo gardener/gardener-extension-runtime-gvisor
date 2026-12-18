@@ -164,7 +164,9 @@ data:
       if ! grep -q containerd.runtimes.runsc "$FILENAME"; then
         # Check again after a short delay to not append while gardener-node-agent is still writing the file.
         sleep 5
-        if ! grep -q containerd.runtimes.runsc "$FILENAME"; then
+        # Only repair a complete file. While gardener-node-agent rewrites it, the file can be empty or partial
+        # and without the version line, in which case the wrong config format would be appended.
+        if ! grep -q containerd.runtimes.runsc "$FILENAME" && grep -qE '^version *= *[0-9]+' "$FILENAME"; then
           echo "runsc runtime missing in containerd config, re-adding it."
           add_runsc_to_containerd_config
           echo "Restarting containerd."
